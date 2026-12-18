@@ -13,6 +13,10 @@ async function showHome() {
     return;
   }
 
+  // Run the data check first and show any problems at the top of the page.
+  const problems = checkData(data.rounds, data.courses);
+  showProblems(problems);
+
   // Temporary: lets you inspect the data in the browser's devtools console,
   // e.g. type  console.table(data.rounds)
   window.data = data;

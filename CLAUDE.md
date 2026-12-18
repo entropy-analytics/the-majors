@@ -58,8 +58,9 @@ A website where the players in our golf majors can follow results, navigable:
   D3 (most control and polish, most code), or plain SVG for very simple charts.
 
 ## How we work
-- I'm learning JavaScript through this project and use the **Learning** output style:
-  leave meaningful pieces for me to write, especially calculations and data logic.
+- I'm learning JavaScript through this project, starting with no JS experience.
+  **Claude writes the code**, with thorough comments on what each line does, and I learn by reading it.
+  Don't leave pieces for me to write unless I ask.
   Explain new JS concepts as they come up, in plain terms, and relate them to Python where it helps.
 - Keep it simple: no installs or build steps. Preview locally with the VS Code Live Server extension.
 - Build iteratively: one small piece at a time, run it, check it, then move on.
