@@ -1,0 +1,52 @@
+// home.js — builds the home page: a list of majors, each with its editions (years).
+
+async function showHome() {
+  // Find the <main id="content"> element so we can put things inside it.
+  const content = document.getElementById("content");
+
+  // Load the data. try/catch is like Python's try/except.
+  let data;
+  try {
+    data = await loadData();
+  } catch (error) {
+    content.textContent = "Error: " + error.message;
+    return;
+  }
+
+  // Temporary: lets you inspect the data in the browser's devtools console,
+  // e.g. type  console.table(data.rounds)
+  window.data = data;
+
+  // Group years by competition, from the data (nothing hard-coded).
+  // "editions" will look like { "Maroon Cup": ["2026"], "Yarra Valley Masters": ["2026"] }
+  const editions = {};
+  for (const row of data.rounds) {
+    const competition = row["Competition"];
+    const year = row["Year"];
+    if (!(competition in editions)) {
+      editions[competition] = [];
+    }
+    if (!editions[competition].includes(year)) {   // .includes is like Python "in" for lists
+      editions[competition].push(year);
+    }
+  }
+
+  // Build the HTML as one string. Backticks `...` are template strings:
+  // ${...} inserts a value, like a Python f-string {...}.
+  let html = `<p>Loaded ${data.rounds.length} round rows, ${data.courses.length} courses.</p>`;
+
+  for (const competition in editions) {   // "for ... in" over an object loops over its keys
+    html += `<h2>${competition}</h2><ul>`;
+    for (const year of editions[competition]) {
+      // encodeURIComponent makes "Maroon Cup" safe for a URL ("Maroon%20Cup").
+      const link = `dashboard.html?competition=${encodeURIComponent(competition)}&year=${year}`;
+      html += `<li><a href="${link}">${year}</a></li>`;
+    }
+    html += `</ul>`;
+  }
+
+  content.innerHTML = html;
+}
+
+// Run it when the script loads.
+showHome();

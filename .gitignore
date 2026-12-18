@@ -1,0 +1,5 @@
+# macOS folder metadata (Finder creates these automatically)
+.DS_Store
+
+# Excel lock files, created while a workbook is open (e.g. data/~$database.xlsx)
+~$*

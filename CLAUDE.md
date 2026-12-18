@@ -30,9 +30,10 @@ A website where the players in our golf majors can follow results, navigable:
   - **`data/rounds.csv`** (from the Rounds tab) — one row per player per round:
     Competition, Year, Round, Course, Tees, Player, GA Handicap, Daily Handicap, Hole 1–18, Out, In, Gross, Net
   - **`data/courses.csv`** (from the Courses tab) — one row per course per set of tees:
-    Course, Tees, Key, Slope, Scratch Rating, Par, Par 1–18, SI 1–18
-    (Key = Course & " | " & Tees, a helper column for Excel lookups.
-    Slope and Scratch Rating are for display only — not used in any calculation.)
+    Course, Tees, Slope, Scratch Rating, Par, Par 1–18, SI 1–18
+    (Slope and Scratch Rating are for display only — not used in any calculation.)
+  - CSVs are exported from Excel as "CSV UTF-8": they start with a BOM and use CRLF line endings.
+    We parse them with our own small `parseCsv` (no library), so values must not contain commas or quotes.
   - After each round I re-export rounds.csv (and courses.csv only when a course or tees is added), then commit and push.
   - The site reads only the two CSVs. Players and Competitions tabs exist only to drive data-validation dropdowns.
   - Keys are names (no ID columns): **Course + Tees** together link Rounds to Courses (composite key).
@@ -45,6 +46,10 @@ A website where the players in our golf majors can follow results, navigable:
     Strokes received = floor(Daily Handicap / 18) + (1 if SI <= Daily Handicap mod 18, else 0).
     The site applies this cap as a safety net and the data check flags any hole that exceeded it.
     Label gross scores as "Adjusted gross" on the site.
+- **Pages and folders:** `index.html` (majors → editions list) and `dashboard.html`
+  (one edition, chosen by URL query string, e.g. `dashboard.html?competition=Maroon%20Cup&year=2026`).
+  Styles in `css/`, scripts in `js/` (`data.js` loads and parses the CSVs and is shared by both pages;
+  `check.js` is the data check; `home.js` and `dashboard.js` build each page).
 - **Design** (colours, fonts, layout) is decided in the front-end code as we go, not stored in the data.
 
 ## Still to decide
