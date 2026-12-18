@@ -1,4 +1,4 @@
-# The Majors — golf results site (repo: golf-majors)
+# The Majors — golf results site (repo: the-majors)
 
 Published under my GitHub profile, Entropy Analytics. The site itself is about the golf majors;
 Entropy Analytics appears only as credit: footer text "Results provided by Entropy Analytics",
@@ -25,7 +25,7 @@ A website where the players in our golf majors can follow results, navigable:
   no npm/Node packages or build step.
 - **Libraries:** any library is loaded with a single `<script>` tag, either from a CDN link or a copy of the
   file kept in the repo (e.g. `lib/`). Nothing is ever installed.
-- **Hosting:** static site on GitHub Pages, repo `golf-majors` → https://<username>.github.io/golf-majors/
+- **Hosting:** static site on GitHub Pages, repo `the-majors` → https://entropy-analytics.github.io/the-majors/
 - **Data:** entered in a local Excel workbook (`data/database.xlsx`), then I want to extract the sheets rounds and courses as CSV for the site:
   - **`data/rounds.csv`** (from the Rounds tab) — one row per player per round:
     Competition, Year, Round, Course, Tees, Player, GA Handicap, Daily Handicap, Hole 1–18, Out, In, Gross, Net
@@ -72,6 +72,7 @@ A website where the players in our golf majors can follow results, navigable:
 - Code should be flat and readable with plenty of comments — no clever abstractions.
 - Every page load runs a data check first and shows any problems at the top of the page:
   Rounds Course + Tees pairs missing from Courses, blank or non-numeric scores,
-  and hole scores above the net double bogey cap.
+  hole scores above the net double bogey cap, and courses whose Par doesn't equal the sum of Par 1–18.
+  (Net to par uses the courses.csv Par column; the check keeps it honest.)
 - Ask before adding a library, tool or new file type.
 - Keep this file up to date when we make a new decision.

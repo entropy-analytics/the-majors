@@ -4,10 +4,11 @@
 // messages (strings). showProblems() puts those messages in a box at the top
 // of the page. If there are no problems, the box stays hidden.
 //
-// Three checks:
+// Four checks:
 //   1. Every Course + Tees pair in rounds.csv exists in courses.csv.
 //   2. No score is blank or non-numeric.
 //   3. No hole score is above the net double bogey cap.
+//   4. Each course's Par equals the sum of its Par 1–18 (courses.csv).
 
 
 // ---------------------------------------------------------------------------
@@ -112,6 +113,32 @@ function checkData(rounds, courses) {
       if (score > maxGross) {
         problems.push(`${describeRow(row)}: Hole ${hole} is ${score}, above the cap of ${maxGross}`);
       }
+    }
+  }
+
+  // --- Check 4: each course's Par equals the sum of its hole pars -----------
+  // The site uses the Par column for net to par, so a typo there would quietly
+  // shift every score on that course. This loop is over courses.csv, not rounds.
+  for (const course of courses) {
+    const label = `${course["Course"]} (${course["Tees"]} tees)`;
+
+    // Add up Par 1 to Par 18, noting if any of them isn't a number.
+    let holeParTotal = 0;
+    let allHoleParsNumeric = true;
+    for (let hole = 1; hole <= 18; hole++) {
+      if (isNumeric(course["Par " + hole])) {
+        holeParTotal += Number(course["Par " + hole]);
+      } else {
+        allHoleParsNumeric = false;
+        problems.push(`${label}: Par ${hole} is blank or not a number ("${course["Par " + hole]}")`);
+      }
+    }
+
+    if (!isNumeric(course["Par"])) {
+      problems.push(`${label}: Par is blank or not a number ("${course["Par"]}")`);
+    } else if (allHoleParsNumeric && Number(course["Par"]) !== holeParTotal) {
+      // "else if" is Python's "elif". !== is "not equal" (Python's !=).
+      problems.push(`${label}: Par is ${course["Par"]} but Par 1–18 add up to ${holeParTotal}`);
     }
   }
 

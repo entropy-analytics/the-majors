@@ -5,16 +5,19 @@
 //
 // Sections so far:
 //   1. Leaderboard: each player's net score to par for every round, plus the total.
+//   2. Round by round: one table per round with each player's handicaps and scores.
 
 
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
 
-// Net score to par for one rounds.csv row (one player, one round).
-// Returns a number like 4 (4 over), -1 (1 under) or 0 (level),
-// or NaN ("not a number") if the row can't be scored (the data check shows why).
-function roundNetToPar(row, courses) {
+// Adjusted gross for one rounds.csv row (one player, one round): the 18 hole
+// scores added up, with the net double bogey cap applied as a safety net
+// (CLAUDE.md): any hole above its cap counts as the cap.
+// Returns a number, or NaN ("not a number") if the row can't be scored
+// (the data check at the top of the page shows why).
+function roundAdjustedGross(row, courses) {
   const course = findCourse(courses, row["Course"], row["Tees"]);
   if (course === null || !isNumeric(row["Daily Handicap"])) {
     return NaN;
@@ -22,8 +25,6 @@ function roundNetToPar(row, courses) {
 
   const handicap = Number(row["Daily Handicap"]);
 
-  // Add up the adjusted gross, hole by hole, applying the net double bogey cap
-  // as a safety net (CLAUDE.md): any hole above its cap counts as the cap.
   let adjustedGross = 0;      // "let" because we add to it in the loop
   for (let hole = 1; hole <= 18; hole++) {
     if (!isNumeric(row["Hole " + hole])) {
@@ -37,8 +38,22 @@ function roundNetToPar(row, courses) {
     adjustedGross += Math.min(score, holeCap(par, si, handicap));   // += is "add to", as in Python
   }
 
-  const net = adjustedGross - handicap;
-  return net - Number(course["Par"]);
+  return adjustedGross;
+}
+
+// Net score for one row: adjusted gross minus the Daily Handicap.
+// (If adjusted gross is NaN, the result is NaN too: maths with NaN always gives NaN.)
+function roundNet(row, courses) {
+  return roundAdjustedGross(row, courses) - Number(row["Daily Handicap"]);
+}
+
+// Net score to par for one row: e.g. 4 (4 over), -1 (1 under), 0 (level), or NaN.
+function roundNetToPar(row, courses) {
+  const course = findCourse(courses, row["Course"], row["Tees"]);
+  if (course === null) {
+    return NaN;
+  }
+  return roundNet(row, courses) - Number(course["Par"]);
 }
 
 // Show a score to par the way golfers write it: "+4", "-1", or "E" for level.
@@ -53,6 +68,189 @@ function formatToPar(value) {
     return "+" + value;
   }
   return String(value);       // negative numbers already have their "-"
+}
+
+// Show a plain number, or "?" if it couldn't be worked out.
+function formatNumber(value) {
+  if (Number.isNaN(value)) {
+    return "?";
+  }
+  return String(value);
+}
+
+// The position label for a score, given everyone's scores (lowest is best).
+// Position = 1 + the number of scores strictly lower. If anyone else has the
+// same score it's a tie, shown with a "T", e.g. "T2".
+//   positionLabel([3, 5, 5, 9], 5)  ->  "T2"
+function positionLabel(allScores, score) {
+  let lower = 0;
+  let same = 0;
+  for (const other of allScores) {
+    if (other < score) {
+      lower += 1;
+    }
+    if (other === score) {
+      same += 1;              // counts this score itself too
+    }
+  }
+  const position = lower + 1;
+  if (same > 1) {
+    return "T" + position;
+  }
+  return String(position);
+}
+
+
+// ---------------------------------------------------------------------------
+// Section 1: Leaderboard
+// ---------------------------------------------------------------------------
+
+// Returns the leaderboard's HTML as a string.
+function buildLeaderboard(editionRows, roundNumbers, roundCourses, players, courses) {
+  // --- Score every player ----------------------------------------------------
+  // One object per player, e.g.
+  //   { player: "N. Grayson", byRound: { 1: 4, 2: 4, 3: 13, 4: 9 }, total: 30 }
+  const leaderboard = [];
+  for (const player of players) {
+    const entry = { player: player, byRound: {}, total: 0 };
+
+    for (const row of editionRows) {
+      if (row["Player"] === player) {
+        const toPar = roundNetToPar(row, courses);
+        entry.byRound[Number(row["Round"])] = toPar;
+        entry.total += toPar;
+      }
+    }
+
+    leaderboard.push(entry);
+  }
+
+  // Lowest total first (net stroke play: lowest wins).
+  leaderboard.sort((a, b) => a.total - b.total);
+
+  // Everyone's totals in one list, for working out positions.
+  const allTotals = [];
+  for (const entry of leaderboard) {
+    allTotals.push(entry.total);
+  }
+
+  // --- Build the table -------------------------------------------------------
+  // class="..." names hook the HTML up to styles in css/style.css.
+  // The table sits inside a "table-wrap" div so it can scroll sideways on a phone.
+  let html = `<h2>Leaderboard</h2>
+    <p class="note">Net score to par. Scores use adjusted gross (capped at net double bogey).</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Pos</th><th class="player">Player</th>`;
+
+  // One column per round, labelled with the round number and course.
+  for (const round of roundNumbers) {
+    html += `<th>R${round}<small>${roundCourses[round]}</small></th>`;
+  }
+  html += `<th>Total</th></tr></thead><tbody>`;
+
+  // One table row per player.
+  for (const entry of leaderboard) {
+    html += `<tr>
+      <td>${positionLabel(allTotals, entry.total)}</td>
+      <td class="player">${entry.player}</td>`;
+
+    for (const round of roundNumbers) {
+      // "in" checks whether an object has a key, like Python "in" on a dict.
+      // A player who missed a round gets a dash.
+      if (round in entry.byRound) {
+        html += `<td>${formatToPar(entry.byRound[round])}</td>`;
+      } else {
+        html += `<td>–</td>`;
+      }
+    }
+    html += `<td class="total">${formatToPar(entry.total)}</td></tr>`;
+  }
+
+  html += `</tbody></table></div>`;
+  return html;
+}
+
+
+// ---------------------------------------------------------------------------
+// Section 2: Round by round
+// ---------------------------------------------------------------------------
+
+// Returns the round-by-round section's HTML as a string: one card per round.
+function buildRoundSummaries(editionRows, roundNumbers, courses) {
+  let html = `<h2>Round by round</h2>
+    <p class="note">Each round's result. Adjusted gross is capped at net double bogey; net = adjusted gross − daily handicap.</p>`;
+
+  for (const round of roundNumbers) {
+    // --- This round's rows, scored ------------------------------------------
+    // One object per player, e.g.
+    //   { row: {...the CSV row...}, gross: 97, net: 76, toPar: 4 }
+    const results = [];
+    for (const row of editionRows) {
+      if (Number(row["Round"]) === round) {
+        results.push({
+          row: row,
+          gross: roundAdjustedGross(row, courses),
+          net: roundNet(row, courses),
+          toPar: roundNetToPar(row, courses),
+        });
+      }
+    }
+
+    // Best net score first.
+    results.sort((a, b) => a.toPar - b.toPar);
+
+    const allToPar = [];
+    for (const result of results) {
+      allToPar.push(result.toPar);
+    }
+
+    // --- Card heading: course details ---------------------------------------
+    // Take the course from the round's first row (everyone in a round plays the same course).
+    const firstRow = results[0].row;
+    const course = findCourse(courses, firstRow["Course"], firstRow["Tees"]);
+
+    let details;
+    if (course === null) {
+      details = `${firstRow["Tees"]} tees · course details missing from courses.csv`;
+    } else {
+      // Slope and Scratch Rating are for display only (CLAUDE.md).
+      details = `${course["Tees"]} tees · Par ${course["Par"]} · Slope ${course["Slope"]} · Rating ${course["Scratch Rating"]}`;
+    }
+
+    html += `<section class="round-card">
+      <h3>Round ${round} <span class="round-course">${firstRow["Course"]}</span></h3>
+      <p class="note">${details}</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Pos</th>
+          <th class="player">Player</th>
+          <th>GA hcp</th>
+          <th>Daily hcp</th>
+          <th>Adj. gross</th>
+          <th>Net</th>
+          <th>To par</th>
+        </tr></thead>
+        <tbody>`;
+
+    // --- One table row per player -------------------------------------------
+    for (const result of results) {
+      html += `<tr>
+        <td>${positionLabel(allToPar, result.toPar)}</td>
+        <td class="player">${result.row["Player"]}</td>
+        <td>${result.row["GA Handicap"]}</td>
+        <td>${result.row["Daily Handicap"]}</td>
+        <td>${formatNumber(result.gross)}</td>
+        <td>${formatNumber(result.net)}</td>
+        <td class="total">${formatToPar(result.toPar)}</td>
+      </tr>`;
+    }
+
+    html += `</tbody></table></div></section>`;
+  }
+
+  return html;
 }
 
 
@@ -131,74 +329,10 @@ async function showDashboard() {
   // that says "smaller numbers first".
   roundNumbers.sort((a, b) => a - b);
 
-  // --- Score every player ----------------------------------------------------
-  // One object per player, e.g.
-  //   { player: "N. Grayson", byRound: { 1: 4, 2: 4, 3: 13, 4: 9 }, total: 30 }
-  const leaderboard = [];
-  for (const player of players) {
-    const entry = { player: player, byRound: {}, total: 0 };
-
-    for (const row of editionRows) {
-      if (row["Player"] === player) {
-        const toPar = roundNetToPar(row, data.courses);
-        entry.byRound[Number(row["Round"])] = toPar;
-        entry.total += toPar;
-      }
-    }
-
-    leaderboard.push(entry);
-  }
-
-  // Lowest total first (net stroke play: lowest wins).
-  leaderboard.sort((a, b) => a.total - b.total);
-
-  // --- Build the table -------------------------------------------------------
-  // class="..." names hook the HTML up to styles in css/style.css.
-  // The table sits inside a "table-wrap" div so it can scroll sideways on a phone.
-  let html = `<h2>Leaderboard</h2>
-    <p class="note">Net score to par. Scores use adjusted gross (capped at net double bogey).</p>
-    <div class="table-wrap">
-    <table class="leaderboard">
-      <thead><tr><th>Pos</th><th class="player">Player</th>`;
-
-  // One column per round, labelled with the round number and course.
-  for (const round of roundNumbers) {
-    html += `<th>R${round}<br><small>${roundCourses[round]}</small></th>`;
-  }
-  html += `<th>Total</th></tr></thead><tbody>`;
-
-  // One table row per player.
-  for (let i = 0; i < leaderboard.length; i++) {
-    const entry = leaderboard[i];
-
-    // Position: players on the same total share a position, shown as "T2".
-    // The position is 1 + the number of players with a strictly lower total.
-    let position = 1;
-    let tied = false;
-    for (const other of leaderboard) {
-      if (other.total < entry.total) {
-        position += 1;
-      }
-      if (other !== entry && other.total === entry.total) {
-        tied = true;
-      }
-    }
-    const positionText = (tied ? "T" : "") + position;
-
-    html += `<tr><td>${positionText}</td><td class="player">${entry.player}</td>`;
-    for (const round of roundNumbers) {
-      // "in" checks whether an object has a key, like Python "in" on a dict.
-      // A player who missed a round gets a dash.
-      if (round in entry.byRound) {
-        html += `<td>${formatToPar(entry.byRound[round])}</td>`;
-      } else {
-        html += `<td>–</td>`;
-      }
-    }
-    html += `<td class="total">${formatToPar(entry.total)}</td></tr>`;
-  }
-
-  html += `</tbody></table></div>`;
+  // --- Build each section and put them on the page ---------------------------
+  let html = "";
+  html += buildLeaderboard(editionRows, roundNumbers, roundCourses, players, data.courses);
+  html += buildRoundSummaries(editionRows, roundNumbers, data.courses);
 
   content.innerHTML = html;
 }

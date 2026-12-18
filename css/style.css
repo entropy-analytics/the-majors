@@ -187,6 +187,35 @@ tbody tr:hover {
 }
 
 
+/* ---- Round-by-round cards ---------------------------------------------- */
+
+.round-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.round-card h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0 0 0.15rem;
+}
+
+/* The course name after "Round 1", in normal text colour. */
+.round-course {
+  color: var(--text);
+  font-weight: 500;
+  margin-left: 0.4rem;
+}
+
+/* Inside a card the table needs less space below its last row. */
+.round-card tbody tr:last-child td {
+  border-bottom: none;
+}
+
+
 /* ---- Data-check box ---------------------------------------------------- */
 
 #problems {
