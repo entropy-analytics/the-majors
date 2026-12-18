@@ -83,23 +83,29 @@ function findCourse(courses, courseName, tees) {
 }
 
 
-// holeCap(par, si, handicap) -> the highest score allowed on a hole (net double bogey)
+// strokesReceived(si, handicap) -> handicap strokes a player gets on one hole
 //
 // The rule (from CLAUDE.md):
 //   strokes received = floor(handicap / 18) + (1 if SI <= handicap mod 18, else 0)
-//   max gross        = par + 2 + strokes received
 // e.g. handicap 21: every hole gets floor(21 / 18) = 1 stroke, and the 21 % 18 = 3
 // leftover strokes go to the hardest holes (SI 1, 2, 3), which get 2.
-// All three inputs must already be numbers.
-function holeCap(par, si, handicap) {
+// Both inputs must already be numbers.
+function strokesReceived(si, handicap) {
   // Math.floor rounds down, like Python math.floor. % is remainder (mod), as in Python.
   const baseStrokes = Math.floor(handicap / 18);
   const extraStrokes = handicap % 18;
 
   // (condition ? 1 : 0) is JS's one-line if/else, like Python (1 if condition else 0).
-  const strokesReceived = baseStrokes + (si <= extraStrokes ? 1 : 0);
+  return baseStrokes + (si <= extraStrokes ? 1 : 0);
+}
 
-  return par + 2 + strokesReceived;
+
+// holeCap(par, si, handicap) -> the highest score allowed on a hole (net double bogey)
+//
+//   max gross = par + 2 + strokes received
+// All three inputs must already be numbers.
+function holeCap(par, si, handicap) {
+  return par + 2 + strokesReceived(si, handicap);
 }
 
 

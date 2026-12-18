@@ -3,9 +3,12 @@
 // Which edition is chosen by the URL, e.g.
 //   dashboard.html?competition=Maroon%20Cup&year=2026
 //
-// Sections so far:
+// Sections, in page order (CLAUDE.md):
 //   1. Leaderboard: each player's net score to par for every round, plus the total.
-//   2. Round by round: one table per round with each player's handicaps and scores.
+//   2. Running net score to par chart (to do: needs a chart library).
+//   3. Round by round: one table per round with each player's handicaps and scores.
+//   4. Par 3 / 4 / 5: each player's net scoring on each hole type.
+//   5. Hole-by-hole scorecards (to do).
 
 
 // ---------------------------------------------------------------------------
@@ -173,7 +176,7 @@ function buildLeaderboard(editionRows, roundNumbers, roundCourses, players, cour
 
 
 // ---------------------------------------------------------------------------
-// Section 2: Round by round
+// Section 3: Round by round
 // ---------------------------------------------------------------------------
 
 // Returns the round-by-round section's HTML as a string: one card per round.
@@ -255,6 +258,138 @@ function buildRoundSummaries(editionRows, roundNumbers, courses) {
 
 
 // ---------------------------------------------------------------------------
+// Section 4: Par 3 / 4 / 5 summary
+// ---------------------------------------------------------------------------
+
+// Returns the par 3 / 4 / 5 section's HTML as a string.
+//
+// For each player and each hole type (par 3s, par 4s, par 5s), over every round
+// of this edition:
+//   - To par:  the net score to par added up over all those holes,
+//              e.g. +6 means 6 over par in total on par 3s.
+//   - Average: the average net score per hole, e.g. 3.38 on par 3s.
+// Net score on a hole = adjusted gross (capped) − strokes received on that hole.
+function buildParTypeStats(editionRows, players, courses) {
+  const parTypes = [3, 4, 5];
+
+  // --- Add up every player's holes -------------------------------------------
+  // One object per player. "byPar" holds running totals for each hole type, e.g.
+  //   { player: "N. Grayson",
+  //     byPar: { 3: { holes: 16, toPar: 6, net: 54 }, 4: {...}, 5: {...} },
+  //     overall: 30 }
+  const stats = [];
+  for (const player of players) {
+    const entry = { player: player, byPar: {}, overall: 0 };
+    for (const parType of parTypes) {
+      entry.byPar[parType] = { holes: 0, toPar: 0, net: 0 };
+    }
+
+    for (const row of editionRows) {
+      if (row["Player"] !== player) {
+        continue;               // someone else's round
+      }
+
+      const course = findCourse(courses, row["Course"], row["Tees"]);
+      if (course === null || !isNumeric(row["Daily Handicap"])) {
+        continue;               // can't score this round (the data check reports it)
+      }
+      const handicap = Number(row["Daily Handicap"]);
+
+      for (let hole = 1; hole <= 18; hole++) {
+        if (!isNumeric(row["Hole " + hole])) {
+          continue;             // blank or text score (the data check reports it)
+        }
+        const score = Number(row["Hole " + hole]);
+        const par = Number(course["Par " + hole]);
+        const si = Number(course["SI " + hole]);
+
+        // Skip anything that isn't a par 3, 4 or 5 (e.g. a rare par 6).
+        if (!parTypes.includes(par)) {
+          continue;
+        }
+
+        // Net score on this hole: capped gross minus the strokes received here.
+        const adjusted = Math.min(score, holeCap(par, si, handicap));
+        const net = adjusted - strokesReceived(si, handicap);
+
+        // Add this hole to the running totals for its par type.
+        const totals = entry.byPar[par];
+        totals.holes += 1;
+        totals.net += net;
+        totals.toPar += net - par;
+        entry.overall += net - par;
+      }
+    }
+
+    stats.push(entry);
+  }
+
+  // Same order as the leaderboard: the three to-par figures add up to the
+  // player's total net to par, so sorting by that matches it.
+  stats.sort((a, b) => a.overall - b.overall);
+
+  // --- Find the best (lowest) to-par on each hole type, to highlight it ------
+  const best = {};
+  for (const parType of parTypes) {
+    best[parType] = Infinity;   // Infinity is bigger than any number, so anything beats it
+    for (const entry of stats) {
+      if (entry.byPar[parType].holes > 0 && entry.byPar[parType].toPar < best[parType]) {
+        best[parType] = entry.byPar[parType].toPar;
+      }
+    }
+  }
+
+  // --- Build the table -------------------------------------------------------
+  // Two header rows: the first groups the columns by hole type
+  // (colspan="2" makes a cell stretch over two columns), the second names them.
+  let html = `<h2>Par 3s, 4s and 5s</h2>
+    <p class="note">Net scoring by hole type over every round. To par is the total; average is net strokes per hole. Best on each hole type is highlighted.</p>
+    <div class="table-wrap">
+    <table class="par-stats">
+      <thead>
+        <tr>
+          <th class="player" rowspan="2">Player</th>`;
+  for (const parType of parTypes) {
+    html += `<th colspan="2" class="group">Par ${parType}s</th>`;
+  }
+  html += `</tr><tr>`;
+  for (const parType of parTypes) {
+    html += `<th class="group-start">To par</th><th>Average</th>`;
+  }
+  html += `</tr></thead><tbody>`;
+
+  for (const entry of stats) {
+    html += `<tr><td class="player">${entry.player}</td>`;
+
+    for (const parType of parTypes) {
+      const totals = entry.byPar[parType];
+
+      if (totals.holes === 0) {
+        // No holes of this type (e.g. no par 5s played): show dashes.
+        html += `<td class="group-start">–</td><td>–</td>`;
+        continue;
+      }
+
+      // .toFixed(2) shows a number with 2 decimal places, as text: 3.375 -> "3.38".
+      // Like Python's f"{x:.2f}".
+      const average = (totals.net / totals.holes).toFixed(2);
+
+      // Add the "best" class to the best to-par on this hole type.
+      const bestClass = totals.toPar === best[parType] ? " best" : "";
+
+      html += `<td class="group-start${bestClass}">${formatToPar(totals.toPar)}</td>
+               <td>${average}</td>`;
+    }
+
+    html += `</tr>`;
+  }
+
+  html += `</tbody></table></div>`;
+  return html;
+}
+
+
+// ---------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------
 
@@ -330,9 +465,13 @@ async function showDashboard() {
   roundNumbers.sort((a, b) => a - b);
 
   // --- Build each section and put them on the page ---------------------------
+  // In the page order from CLAUDE.md.
   let html = "";
   html += buildLeaderboard(editionRows, roundNumbers, roundCourses, players, data.courses);
+  // 2. Running net score to par chart goes here (to do).
   html += buildRoundSummaries(editionRows, roundNumbers, data.courses);
+  html += buildParTypeStats(editionRows, players, data.courses);
+  // 5. Hole-by-hole scorecards go here (to do).
 
   content.innerHTML = html;
 }

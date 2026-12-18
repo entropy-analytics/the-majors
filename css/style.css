@@ -216,6 +216,27 @@ tbody tr:hover {
 }
 
 
+/* ---- Par 3 / 4 / 5 table ----------------------------------------------- */
+
+/* The "Par 3s / Par 4s / Par 5s" group headings: no colour line under them,
+   only under the column names in the second header row. */
+.par-stats th.group {
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+
+/* A thin line before each hole-type group, to separate the groups. */
+.par-stats .group-start {
+  border-left: 1px solid var(--line);
+}
+
+/* The best to-par on each hole type. */
+.par-stats td.best {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+
 /* ---- Data-check box ---------------------------------------------------- */
 
 #problems {

@@ -19,6 +19,8 @@ A website where the players in our golf majors can follow results, navigable:
 - Scores are entered after each round is completed (not live).
 - Results views wanted: leaderboard by round, running net score to par, round-by-round summary,
   net scoring on par 3s / 4s / 5s (cumulative over par and average), hole-by-hole scorecards.
+- **Dashboard section order** (top to bottom): 1. Leaderboard, 2. Running net score to par chart,
+  3. Round by round, 4. Par 3 / 4 / 5 summary stats, 5. Hole-by-hole scorecards.
 
 ## Decisions made
 - **Front end:** plain HTML, CSS and JavaScript only. No framework, no Python, no venv,
