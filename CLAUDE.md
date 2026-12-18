@@ -26,7 +26,7 @@ A website where the players in our golf majors can follow results, navigable:
 - **Libraries:** any library is loaded with a single `<script>` tag, either from a CDN link or a copy of the
   file kept in the repo (e.g. `lib/`). Nothing is ever installed.
 - **Hosting:** static site on GitHub Pages, repo `golf-majors` → https://<username>.github.io/golf-majors/
-- **Data:** entered in a local Excel workbook (`data/database.xlsx`), then exported as CSV for the site:
+- **Data:** entered in a local Excel workbook (`data/database.xlsx`), then I want to extract the sheets rounds and courses as CSV for the site:
   - **`data/rounds.csv`** (from the Rounds tab) — one row per player per round:
     Competition, Year, Round, Course, Tees, Player, GA Handicap, Daily Handicap, Hole 1–18, Out, In, Gross, Net
   - **`data/courses.csv`** (from the Courses tab) — one row per course per set of tees:
