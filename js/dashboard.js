@@ -8,7 +8,7 @@
 //   2. Running net score to par chart (to do: needs a chart library).
 //   3. Round by round: one table per round with each player's handicaps and scores.
 //   4. Par 3 / 4 / 5: each player's net scoring on each hole type.
-//   5. Hole-by-hole scorecards (to do).
+//   5. Hole-by-hole scorecards: one fold-out scorecard per round.
 
 
 // ---------------------------------------------------------------------------
@@ -390,6 +390,174 @@ function buildParTypeStats(editionRows, players, courses) {
 
 
 // ---------------------------------------------------------------------------
+// Section 5: Hole-by-hole scorecards
+// ---------------------------------------------------------------------------
+
+// The CSS class for one hole's net result, which draws a shape around the score:
+//   net eagle or better -> filled circle    net birdie -> circle
+//   net par             -> nothing          net bogey  -> square
+//   net double or worse -> filled square
+// netToPar is the net score on the hole minus par, e.g. -1 for a net birdie.
+function netResultClass(netToPar) {
+  if (netToPar <= -2) {
+    return "net-eagle";
+  }
+  if (netToPar === -1) {
+    return "net-birdie";
+  }
+  if (netToPar === 0) {
+    return "net-par";
+  }
+  if (netToPar === 1) {
+    return "net-bogey";
+  }
+  return "net-double";
+}
+
+// Returns the scorecards section's HTML: one scorecard per round.
+function buildScorecards(editionRows, roundNumbers, courses) {
+  let html = `<h2>Scorecards</h2>
+    <p class="note">Adjusted gross per hole. Dots show handicap strokes received on the hole.</p>
+    <p class="note legend">
+      <span class="score net-eagle">3</span> net eagle or better
+      <span class="score net-birdie">3</span> net birdie
+      <span class="score net-bogey">5</span> net bogey
+      <span class="score net-double">6</span> net double bogey
+    </p>`;
+
+  // The last round number, so its scorecard can start open.
+  const latestRound = roundNumbers[roundNumbers.length - 1];   // [length - 1] is the last item, like Python [-1]
+
+  for (const round of roundNumbers) {
+    // --- This round's rows, best net first ------------------------------------
+    const roundRows = [];
+    for (const row of editionRows) {
+      if (Number(row["Round"]) === round) {
+        roundRows.push(row);
+      }
+    }
+    roundRows.sort((a, b) => roundNet(a, courses) - roundNet(b, courses));
+
+    const firstRow = roundRows[0];
+    const course = findCourse(courses, firstRow["Course"], firstRow["Tees"]);
+
+    // <details> is a built-in fold-out box: the <summary> is the clickable heading.
+    // Adding the word "open" makes it start unfolded.
+    const openAttribute = round === latestRound ? " open" : "";
+    html += `<details class="scorecard"${openAttribute}>
+      <summary>Round ${round} <span class="round-course">${firstRow["Course"]}</span></summary>`;
+
+    if (course === null) {
+      html += `<p class="note">Course details are missing from courses.csv, so this scorecard can't be shown.</p></details>`;
+      continue;
+    }
+
+    // --- Header row: hole numbers ---------------------------------------------
+    // Holes 1-9, then "Out", holes 10-18, then "In", then the totals.
+    html += `<div class="table-wrap"><table>
+      <thead><tr><th class="player">Hole</th>`;
+    for (let hole = 1; hole <= 18; hole++) {
+      html += `<th>${hole}</th>`;
+      if (hole === 9) {
+        html += `<th class="subtotal">Out</th>`;
+      }
+    }
+    html += `<th class="subtotal">In</th><th class="subtotal">Gross</th><th>Hcp</th><th class="subtotal">Net</th></tr></thead><tbody>`;
+
+    // --- Par row --------------------------------------------------------------
+    let parOut = 0;
+    let parIn = 0;
+    html += `<tr class="course-row"><td class="player">Par</td>`;
+    for (let hole = 1; hole <= 18; hole++) {
+      const par = Number(course["Par " + hole]);
+      html += `<td>${par}</td>`;
+      if (hole <= 9) {
+        parOut += par;
+      } else {
+        parIn += par;
+      }
+      if (hole === 9) {
+        html += `<td class="subtotal">${parOut}</td>`;
+      }
+    }
+    html += `<td class="subtotal">${parIn}</td><td class="subtotal">${parOut + parIn}</td><td></td><td></td></tr>`;
+
+    // --- SI row ---------------------------------------------------------------
+    html += `<tr class="course-row"><td class="player">SI</td>`;
+    for (let hole = 1; hole <= 18; hole++) {
+      html += `<td>${course["SI " + hole]}</td>`;
+      if (hole === 9) {
+        html += `<td class="subtotal"></td>`;
+      }
+    }
+    html += `<td class="subtotal"></td><td class="subtotal"></td><td></td><td></td></tr>`;
+
+    // --- One row per player ---------------------------------------------------
+    for (const row of roundRows) {
+      html += `<tr><td class="player">${row["Player"]}</td>`;
+
+      // Without a usable handicap the strokes can't be worked out: show the
+      // raw scores only, without shapes or dots (the data check reports it).
+      const handicapOk = isNumeric(row["Daily Handicap"]);
+      const handicap = Number(row["Daily Handicap"]);
+
+      let out = 0;
+      let inn = 0;          // "in" is a JS keyword, so this one is spelled "inn"
+      let complete = true;  // becomes false if any hole is blank or text
+
+      for (let hole = 1; hole <= 18; hole++) {
+        const value = row["Hole " + hole];
+
+        if (!isNumeric(value) || !handicapOk) {
+          // Can't score this hole properly: show what's there, or "?" if blank.
+          complete = false;
+          html += `<td>${isNumeric(value) ? value : "?"}</td>`;
+        } else {
+          const par = Number(course["Par " + hole]);
+          const si = Number(course["SI " + hole]);
+          const strokes = strokesReceived(si, handicap);
+
+          // The capped (adjusted) score, and the net result on this hole.
+          const adjusted = Math.min(Number(value), holeCap(par, si, handicap));
+          const netToPar = adjusted - strokes - par;
+
+          // "•".repeat(2) gives "••", like Python "•" * 2.
+          const dots = "•".repeat(strokes);
+
+          html += `<td><span class="dots">${dots}</span><span class="score ${netResultClass(netToPar)}">${adjusted}</span></td>`;
+
+          if (hole <= 9) {
+            out += adjusted;
+          } else {
+            inn += adjusted;
+          }
+        }
+
+        if (hole === 9) {
+          html += `<td class="subtotal">${complete ? out : "?"}</td>`;
+        }
+      }
+
+      // Totals at the end of the row.
+      if (complete) {
+        html += `<td class="subtotal">${inn}</td>
+                 <td class="subtotal">${out + inn}</td>
+                 <td>${handicap}</td>
+                 <td class="subtotal net">${out + inn - handicap}</td>`;
+      } else {
+        html += `<td class="subtotal">?</td><td class="subtotal">?</td><td>${row["Daily Handicap"]}</td><td class="subtotal net">?</td>`;
+      }
+      html += `</tr>`;
+    }
+
+    html += `</tbody></table></div></details>`;
+  }
+
+  return html;
+}
+
+
+// ---------------------------------------------------------------------------
 // The page
 // ---------------------------------------------------------------------------
 
@@ -471,7 +639,7 @@ async function showDashboard() {
   // 2. Running net score to par chart goes here (to do).
   html += buildRoundSummaries(editionRows, roundNumbers, data.courses);
   html += buildParTypeStats(editionRows, players, data.courses);
-  // 5. Hole-by-hole scorecards go here (to do).
+  html += buildScorecards(editionRows, roundNumbers, data.courses);
 
   content.innerHTML = html;
 }
