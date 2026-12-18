@@ -11,25 +11,13 @@
 
 
 // ---------------------------------------------------------------------------
-// Helpers (already written)
+// Helpers (findCourse and holeCap live in data.js, shared with the dashboard)
 // ---------------------------------------------------------------------------
 
 // A short label for a round row, used in messages,
 // e.g. "Maroon Cup 2026 R1 N. Grayson"
 function describeRow(row) {
   return `${row["Competition"]} ${row["Year"]} R${row["Round"]} ${row["Player"]}`;
-}
-
-// Find the courses.csv row for a Course + Tees pair.
-// Returns the course object, or null if there isn't one.
-// (null is JS's "nothing", like Python None.)
-function findCourse(courses, courseName, tees) {
-  for (const course of courses) {
-    if (course["Course"] === courseName && course["Tees"] === tees) {
-      return course;
-    }
-  }
-  return null;
 }
 
 // Is this value a usable number? false for blanks, missing values and text.
@@ -105,15 +93,6 @@ function checkData(rounds, courses) {
     // e.g. "21" becomes 21.
     const handicap = Number(row["Daily Handicap"]);
 
-    // Every hole gets at least this many strokes: e.g. handicap 21 -> floor(21 / 18) = 1.
-    // Math.floor rounds down, like Python math.floor.
-    const baseStrokes = Math.floor(handicap / 18);
-
-    // The strokes left over after that: e.g. 21 % 18 = 3.
-    // They go to the hardest holes, the ones with SI 1, 2 and 3.
-    // % is "remainder" (mod), same as Python.
-    const extraStrokes = handicap % 18;
-
     // Check each hole, 1 to 18. "<=" makes sure 18 is included.
     for (let hole = 1; hole <= 18; hole++) {
       // Skip holes whose score isn't a number (check 2 has already reported them).
@@ -127,12 +106,8 @@ function checkData(rounds, courses) {
       const par = Number(course["Par " + hole]);
       const si = Number(course["SI " + hole]);
 
-      // This hole gets one extra stroke if its SI is within the leftover strokes.
-      // (condition ? 1 : 0) is JS's one-line if/else, like Python (1 if condition else 0).
-      const strokesReceived = baseStrokes + (si <= extraStrokes ? 1 : 0);
-
-      // The most a player can score here: net double bogey.
-      const maxGross = par + 2 + strokesReceived;
+      // The most a player can score here (net double bogey); see holeCap in data.js.
+      const maxGross = holeCap(par, si, handicap);
 
       if (score > maxGross) {
         problems.push(`${describeRow(row)}: Hole ${hole} is ${score}, above the cap of ${maxGross}`);

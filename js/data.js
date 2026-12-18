@@ -68,6 +68,41 @@ function parseCsv(text) {
 }
 
 
+// findCourse(courses, courseName, tees) -> course object, or null
+//
+// Finds the courses.csv row for a Course + Tees pair (the two together are the "key").
+// Returns null if there isn't one. (null is JS's "nothing", like Python None.)
+function findCourse(courses, courseName, tees) {
+  for (const course of courses) {
+    // && means "and" (Python's and).
+    if (course["Course"] === courseName && course["Tees"] === tees) {
+      return course;
+    }
+  }
+  return null;
+}
+
+
+// holeCap(par, si, handicap) -> the highest score allowed on a hole (net double bogey)
+//
+// The rule (from CLAUDE.md):
+//   strokes received = floor(handicap / 18) + (1 if SI <= handicap mod 18, else 0)
+//   max gross        = par + 2 + strokes received
+// e.g. handicap 21: every hole gets floor(21 / 18) = 1 stroke, and the 21 % 18 = 3
+// leftover strokes go to the hardest holes (SI 1, 2, 3), which get 2.
+// All three inputs must already be numbers.
+function holeCap(par, si, handicap) {
+  // Math.floor rounds down, like Python math.floor. % is remainder (mod), as in Python.
+  const baseStrokes = Math.floor(handicap / 18);
+  const extraStrokes = handicap % 18;
+
+  // (condition ? 1 : 0) is JS's one-line if/else, like Python (1 if condition else 0).
+  const strokesReceived = baseStrokes + (si <= extraStrokes ? 1 : 0);
+
+  return par + 2 + strokesReceived;
+}
+
+
 // loadData() -> { rounds: [...], courses: [...] }
 //
 // "async" marks a function that waits for slow things (here, downloading files).

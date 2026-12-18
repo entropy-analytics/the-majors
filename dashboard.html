@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- dashboard.js replaces this with e.g. "Maroon Cup 2026 — The Majors" -->
+  <title>The Majors</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- check.js fills this in if the data check finds problems; hidden otherwise -->
+  <div id="problems" hidden></div>
+
+  <p><a href="index.html">← All majors</a></p>
+
+  <!-- dashboard.js sets this to the competition and year -->
+  <h1 id="title">The Majors</h1>
+
+  <!-- dashboard.js fills this in once the CSVs have loaded -->
+  <main id="content">Loading results…</main>
+
+  <footer>
+    Results provided by <a href="https://github.com/entropy-analytics">Entropy Analytics</a>
+  </footer>
+
+  <!-- Same order as index.html: data.js and check.js first, then this page's script. -->
+  <script src="js/data.js"></script>
+  <script src="js/check.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
