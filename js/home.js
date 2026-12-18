@@ -37,16 +37,24 @@ async function showHome() {
 
   // Build the HTML as one string. Backticks `...` are template strings:
   // ${...} inserts a value, like a Python f-string {...}.
-  let html = `<p>Loaded ${data.rounds.length} round rows, ${data.courses.length} courses.</p>`;
+  let html = "";
 
   for (const competition in editions) {   // "for ... in" over an object loops over its keys
-    html += `<h2>${competition}</h2><ul>`;
+    // One card per major. style="--accent: ..." sets the CSS colour variable for
+    // just this card, so its stripe, heading and year buttons use the major's colour.
+    html += `<section class="major" style="--accent: ${majorColour(competition)}">`;
+    html += `<h2>${competition}</h2><ul class="editions">`;
+
+    // Newest year first. Years are text like "2026"; sort them as numbers
+    // with an arrow function (b - a means "bigger first").
+    editions[competition].sort((a, b) => Number(b) - Number(a));
+
     for (const year of editions[competition]) {
       // encodeURIComponent makes "Maroon Cup" safe for a URL ("Maroon%20Cup").
       const link = `dashboard.html?competition=${encodeURIComponent(competition)}&year=${year}`;
       html += `<li><a href="${link}">${year}</a></li>`;
     }
-    html += `</ul>`;
+    html += `</ul></section>`;
   }
 
   content.innerHTML = html;

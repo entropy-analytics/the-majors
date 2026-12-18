@@ -1,24 +1,205 @@
-/* style.css — site styles. Kept minimal for now; design comes later. */
+/* style.css — site styles: modern, neat and minimal.
+ *
+ * Colours are stored once as "CSS variables" (names starting with --) and reused
+ * below with var(--name). --accent is each major's colour: theme.js sets it per
+ * major, and the value here is only the fallback.
+ */
 
-/* The data-check box at the top of the page. */
-#problems {
-  border: 2px solid #b00020;
-  background: #fdecea;
-  color: #5f0010;
-  padding: 0.75rem 1rem;
+:root {
+  --accent: #3F4A5A;      /* replaced per major by theme.js */
+  --text: #1C1F23;        /* near-black body text */
+  --muted: #6B7280;       /* grey for secondary text */
+  --line: #E5E7EB;        /* thin dividing lines */
+  --surface: #F7F7F8;     /* very light grey panels */
+  --background: #FFFFFF;
+}
+
+
+/* ---- Page basics ------------------------------------------------------- */
+
+/* Makes width include padding and borders, which keeps sizing predictable. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  /* The system font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android. */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  line-height: 1.5;
+
+  /* Centre the content in a column, with space at the sides on small screens. */
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 2rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 2.5rem 0 0.25rem;
+}
+
+/* Grey helper text, e.g. under a section heading. */
+.note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* The "← All majors" link at the top of the dashboard. */
+.back-link {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-bottom: 1.5rem;
+}
+
+/* The year next to the major name in the dashboard heading. */
+.title-year {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+footer {
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+footer a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+
+/* ---- Home page: one card per major ------------------------------------ */
+
+.major {
+  border-left: 4px solid var(--accent);   /* the major's colour as a stripe */
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
   margin-bottom: 1rem;
 }
 
-/* Leaderboard table: simple lines between rows, numbers centred. */
-.leaderboard {
+.major h2 {
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+
+/* The years, shown as small rounded buttons. */
+.editions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;          /* side by side ... */
+  flex-wrap: wrap;        /* ... wrapping onto a new line if needed */
+  gap: 0.5rem;
+}
+.editions a {
+  display: inline-block;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;   /* fully rounded ends */
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.editions a:hover {
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+}
+
+
+/* ---- Tables (leaderboard and later sections) --------------------------- */
+
+/* Lets a wide table scroll sideways on a phone instead of squashing. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
   border-collapse: collapse;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;   /* every digit the same width, so numbers line up */
 }
-.leaderboard th,
-.leaderboard td {
-  padding: 0.4rem 0.8rem;
-  border-bottom: 1px solid #ddd;
+
+th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   text-align: center;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 2px solid var(--accent);
 }
-.leaderboard td:nth-child(2) {   /* the Player column */
+th small {
+  display: block;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+td {
+  text-align: center;
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Left-align the player column. */
+th.player,
+td.player {
   text-align: left;
+}
+td.player {
+  font-weight: 500;
+}
+
+/* The totals column, in the major's colour. */
+td.total {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* A faint highlight on the row under the mouse. */
+tbody tr:hover {
+  background: var(--surface);
+}
+
+
+/* ---- Data-check box ---------------------------------------------------- */
+
+#problems {
+  border: 1px solid #F1B8BE;
+  border-left: 4px solid #B00020;
+  background: #FDECEA;
+  color: #5F0010;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+}
+#problems ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
 }

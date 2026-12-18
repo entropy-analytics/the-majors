@@ -71,9 +71,14 @@ async function showDashboard() {
   const competition = params.get("competition");
   const year = params.get("year");
 
-  // Show the edition in the heading and the browser tab.
-  document.getElementById("title").textContent = `${competition} ${year}`;
+  // Show the edition in the heading (year in grey) and the browser tab.
+  document.getElementById("title").innerHTML =
+    `${competition} <span class="title-year">${year}</span>`;
   document.title = `${competition} ${year} — The Majors`;
+
+  // Use this major's colour for the whole page: setting the --accent CSS
+  // variable on <body> recolours every heading, link and table line that uses it.
+  document.body.style.setProperty("--accent", majorColour(competition));
 
   // --- Load the data and run the data check ---------------------------------
   let data;
@@ -148,10 +153,13 @@ async function showDashboard() {
   leaderboard.sort((a, b) => a.total - b.total);
 
   // --- Build the table -------------------------------------------------------
+  // class="..." names hook the HTML up to styles in css/style.css.
+  // The table sits inside a "table-wrap" div so it can scroll sideways on a phone.
   let html = `<h2>Leaderboard</h2>
-    <p>Net score to par. Scores use adjusted gross (capped at net double bogey).</p>
+    <p class="note">Net score to par. Scores use adjusted gross (capped at net double bogey).</p>
+    <div class="table-wrap">
     <table class="leaderboard">
-      <thead><tr><th>Pos</th><th>Player</th>`;
+      <thead><tr><th>Pos</th><th class="player">Player</th>`;
 
   // One column per round, labelled with the round number and course.
   for (const round of roundNumbers) {
@@ -177,7 +185,7 @@ async function showDashboard() {
     }
     const positionText = (tied ? "T" : "") + position;
 
-    html += `<tr><td>${positionText}</td><td>${entry.player}</td>`;
+    html += `<tr><td>${positionText}</td><td class="player">${entry.player}</td>`;
     for (const round of roundNumbers) {
       // "in" checks whether an object has a key, like Python "in" on a dict.
       // A player who missed a round gets a dash.
@@ -187,10 +195,10 @@ async function showDashboard() {
         html += `<td>–</td>`;
       }
     }
-    html += `<td><strong>${formatToPar(entry.total)}</strong></td></tr>`;
+    html += `<td class="total">${formatToPar(entry.total)}</td></tr>`;
   }
 
-  html += `</tbody></table>`;
+  html += `</tbody></table></div>`;
 
   content.innerHTML = html;
 }

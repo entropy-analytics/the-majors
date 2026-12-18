@@ -51,6 +51,10 @@ A website where the players in our golf majors can follow results, navigable:
   Styles in `css/`, scripts in `js/` (`data.js` loads and parses the CSVs and is shared by both pages;
   `check.js` is the data check; `home.js` and `dashboard.js` build each page).
 - **Design** (colours, fonts, layout) is decided in the front-end code as we go, not stored in the data.
+  - Look: modern, neat and minimal. System font, white background, thin grey lines, all styles in `css/style.css`.
+  - Each major has its own accent colour, set in `js/theme.js` (`MAJOR_COLOURS`):
+    Maroon Cup `#721422`, Yarra Valley Masters `#2C4D3E`. Majors without a colour yet use a slate grey.
+    The colour is applied through the CSS variable `--accent`.
 
 ## Still to decide
 - **Chart library** — decide when we build the first chart. Options to compare then:
