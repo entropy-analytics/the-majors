@@ -57,11 +57,14 @@ A website where the players in our golf majors can follow results, navigable:
   - Each major has its own accent colour, set in `js/theme.js` (`MAJOR_COLOURS`):
     Maroon Cup `#721422`, Yarra Valley Masters `#2C4D3E`. Majors without a colour yet use a slate grey.
     The colour is applied through the CSS variable `--accent`.
+  - Player colours in charts come from `PLAYER_COLOURS` in `js/theme.js` (a tested 8-colour palette),
+    assigned by alphabetical order of all players so a player keeps the same colour everywhere.
+- **Charts: Chart.js** (v4.6.3), a copy kept at `lib/chart.umd.min.js` (no CDN). Chosen because the site
+  is lean and the charts simple: small file, clean look, built-in tooltips and legend.
+  Charts stay simple and neat, like the theme.
 
 ## Still to decide
-- **Chart library** — decide when we build the first chart. Options to compare then:
-  Plotly.js (least code, like Python Plotly), Observable Plot (Seaborn-like), Chart.js (simple),
-  D3 (most control and polish, most code), or plain SVG for very simple charts.
+- Names and colours of the other two majors.
 
 ## How we work
 - I'm learning JavaScript through this project, starting with no JS experience.

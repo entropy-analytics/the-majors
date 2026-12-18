@@ -187,6 +187,15 @@ tbody tr:hover {
 }
 
 
+/* ---- Running score chart ----------------------------------------------- */
+
+/* Chart.js fills this box; the height is set here. */
+.chart-box {
+  position: relative;
+  height: 380px;
+}
+
+
 /* ---- Round-by-round cards ---------------------------------------------- */
 
 .round-card {
