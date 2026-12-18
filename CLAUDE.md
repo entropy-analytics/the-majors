@@ -1,0 +1,67 @@
+# The Majors — golf results site (repo: golf-majors)
+
+Published under my GitHub profile, Entropy Analytics. The site itself is about the golf majors;
+Entropy Analytics appears only as credit: footer text "Results provided by Entropy Analytics",
+linking to the GitHub profile.
+
+## What we're building
+A website where the players in our golf majors can follow results, navigable:
+**majors → editions (by year) → results dashboard for that edition.**
+
+- Players are shared the site via a link. Player names come from the data — never hard-code them;
+  players may be added, removed or renamed.
+- Majors (4 planned, each played once a year, editions labelled by year):
+  - **Maroon Cup** — prize is the Maroon Jacket. 2026 edition completed (4 rounds).
+  - **Yarra Valley Masters**
+  - Two more, names TBC.
+  Majors and editions also come from the data, so new ones appear without code changes.
+- Format: net stroke play over multiple rounds on different courses. No match play.
+- Scores are entered after each round is completed (not live).
+- Results views wanted: leaderboard by round, running net score to par, round-by-round summary,
+  net scoring on par 3s / 4s / 5s (cumulative over par and average), hole-by-hole scorecards.
+
+## Decisions made
+- **Front end:** plain HTML, CSS and JavaScript only. No framework, no Python, no venv,
+  no npm/Node packages or build step.
+- **Libraries:** any library is loaded with a single `<script>` tag, either from a CDN link or a copy of the
+  file kept in the repo (e.g. `lib/`). Nothing is ever installed.
+- **Hosting:** static site on GitHub Pages, repo `golf-majors` → https://<username>.github.io/golf-majors/
+- **Data:** entered in a local Excel workbook (`data/majors.xlsx`), then exported as CSV for the site:
+  - **`data/rounds.csv`** (from the Rounds tab) — one row per player per round:
+    Competition, Year, Round, Course, Tees, Player, GA Handicap, Daily Handicap, Hole 1–18, Out, In, Gross, Net
+  - **`data/courses.csv`** (from the Courses tab) — one row per course per set of tees:
+    Course, Tees, Key, Slope, Scratch Rating, Par, Par 1–18, SI 1–18
+    (Key = Course & " | " & Tees, a helper column for Excel lookups.
+    Slope and Scratch Rating are for display only — not used in any calculation.)
+  - After each round I re-export rounds.csv (and courses.csv only when a course or tees is added), then commit and push.
+  - The site reads only the two CSVs. Players and Competitions tabs exist only to drive data-validation dropdowns.
+  - Keys are names (no ID columns): **Course + Tees** together link Rounds to Courses (composite key).
+  - If a course is re-rated, add a new Tees row (e.g. "White 2027") rather than editing the old one,
+    so past rounds don't recalculate.
+  - **Daily Handicap is entered manually from the GA website** for each player each round
+    (no formula) so results match GA exactly.
+  - **Hole scores are GA adjusted gross**, capped at net double bogey (the score that earns 0 Stableford points):
+    max gross on a hole = Par + 2 + strokes received.
+    Strokes received = floor(Daily Handicap / 18) + (1 if SI <= Daily Handicap mod 18, else 0).
+    The site applies this cap as a safety net and the data check flags any hole that exceeded it.
+    Label gross scores as "Adjusted gross" on the site.
+- **Design** (colours, fonts, layout) is decided in the front-end code as we go, not stored in the data.
+
+## Still to decide
+- **Chart library** — decide when we build the first chart. Options to compare then:
+  Plotly.js (least code, like Python Plotly), Observable Plot (Seaborn-like), Chart.js (simple),
+  D3 (most control and polish, most code), or plain SVG for very simple charts.
+
+## How we work
+- I'm learning JavaScript through this project and use the **Learning** output style:
+  leave meaningful pieces for me to write, especially calculations and data logic.
+  Explain new JS concepts as they come up, in plain terms, and relate them to Python where it helps.
+- Keep it simple: no installs or build steps. Preview locally with the VS Code Live Server extension.
+- Build iteratively: one small piece at a time, run it, check it, then move on.
+- Explain what each step does and why before writing code.
+- Code should be flat and readable with plenty of comments — no clever abstractions.
+- Every page load runs a data check first and shows any problems at the top of the page:
+  Rounds Course + Tees pairs missing from Courses, blank or non-numeric scores,
+  and hole scores above the net double bogey cap.
+- Ask before adding a library, tool or new file type.
+- Keep this file up to date when we make a new decision.
